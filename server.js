@@ -71,6 +71,15 @@ function loadLocalEnv() {
   }
 }
 
+const publicStaticFiles = new Set([
+  "index.html",
+  "styles.css",
+  "this-day-then.js",
+  "voice-lab.html",
+  "voice-lab.css",
+  "voice-lab.js",
+]);
+
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
@@ -1453,7 +1462,9 @@ function serveStatic(pathname, res, isHead) {
     return;
   }
 
-  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+  // The app root also holds the server source, .env files and the default JSON
+  // database (data/), so only the browser's own files are ever served.
+  if (!isPublicStaticPath(requestedPath) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(__dirname, "index.html");
   }
 
@@ -1469,6 +1480,11 @@ function serveStatic(pathname, res, isHead) {
   } else {
     res.end(body);
   }
+}
+
+function isPublicStaticPath(relativePath) {
+  const normalized = relativePath.split(path.sep).join("/");
+  return publicStaticFiles.has(normalized) || normalized.startsWith("assets/");
 }
 
 async function readJson(req) {
